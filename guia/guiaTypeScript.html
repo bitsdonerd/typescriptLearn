@@ -1,0 +1,986 @@
+
+Guia ts vs js · HTML
+Copiar
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JS → TS: Guia do Projeto Marmita</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;800&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--surface:#161b22;--surface2:#21262d;
+  --border:#30363d;--text:#e6edf3;--muted:#7d8590;
+  --js:#f7df1e;--ts:#3178c6;--green:#3fb950;--red:#f85149;
+  --amber:#d29922;--purple:#bc8cff;
+}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;line-height:1.5}
+
+/* NAV */
+nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.5rem;display:flex;align-items:center;gap:0;position:sticky;top:0;z-index:100;overflow-x:auto}
+.nav-brand{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--amber);padding-right:1.5rem;border-right:1px solid var(--border);margin-right:1rem;white-space:nowrap;flex-shrink:0;letter-spacing:.08em}
+.tab{padding:.85rem 1rem;font-size:.72rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-space:nowrap;user-select:none}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--js);border-bottom-color:var(--js)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* HERO */
+.hero{padding:2.5rem 2rem;border-bottom:1px solid var(--border);background:linear-gradient(135deg,var(--bg) 50%,#0d1f0d 100%)}
+.hero-eyebrow{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);margin-bottom:.6rem}
+.hero h1{font-size:clamp(1.6rem,3vw,2.5rem);font-weight:800;margin-bottom:.75rem;line-height:1.1}
+.hero h1 .js{color:var(--js)}
+.hero h1 .ts{color:var(--ts)}
+.hero-desc{font-size:.85rem;color:var(--muted);max-width:600px;line-height:1.7}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.25rem}
+.chip{font-family:'JetBrains Mono',monospace;font-size:.58rem;padding:.18rem .5rem;border-radius:3px;border:1px solid}
+
+/* SECTION */
+.section{padding:2rem}
+.section+.section{border-top:1px solid var(--border)}
+.section-label{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);margin-bottom:.35rem}
+.section-title{font-size:1.2rem;font-weight:800;margin-bottom:.25rem}
+.section-sub{font-size:.78rem;color:var(--muted);margin-bottom:1.5rem}
+
+/* DIFF CARD */
+.diff-card{border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:1.25rem}
+.diff-header{background:var(--surface);padding:.75rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.75rem;cursor:pointer;user-select:none}
+.diff-filename{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--text);font-weight:700}
+.diff-toggle{color:var(--muted);font-size:.9rem;transition:transform .25s;margin-left:auto}
+.diff-card.collapsed .diff-toggle{transform:rotate(-90deg)}
+.diff-card.collapsed .diff-body{display:none}
+.diff-body{display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:700px){.diff-body{grid-template-columns:1fr}}
+
+.diff-col{overflow:hidden}
+.diff-col+.diff-col{border-left:1px solid var(--border)}
+.diff-col-header{padding:.4rem .75rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;font-weight:700;letter-spacing:.1em;display:flex;align-items:center;gap:.4rem}
+.diff-js .diff-col-header{background:rgba(247,223,30,.08);color:var(--js);border-bottom:1px solid rgba(247,223,30,.15)}
+.diff-ts .diff-col-header{background:rgba(49,120,198,.08);color:var(--ts);border-bottom:1px solid rgba(49,120,198,.15)}
+
+pre{margin:0;padding:.9rem;background:var(--bg);font-family:'JetBrains Mono',monospace;font-size:.65rem;line-height:1.7;overflow-x:auto;white-space:pre}
+
+/* Diff highlight lines */
+.line-add{background:rgba(63,185,80,.12);display:block;margin:0 -.9rem;padding:0 .9rem;color:#3fb950}
+.line-rem{background:rgba(248,81,73,.1);display:block;margin:0 -.9rem;padding:0 .9rem;color:#f85149}
+.line-note{background:rgba(210,153,34,.08);display:block;margin:0 -.9rem;padding:0 .9rem;color:var(--amber)}
+
+/* Annotations */
+.annotation-list{padding:.75rem 1rem;border-top:1px solid var(--border);background:var(--surface2)}
+.annotation{display:flex;align-items:flex-start;gap:.6rem;padding:.3rem 0;font-size:.74rem;line-height:1.5;border-bottom:1px solid var(--border)}
+.annotation:last-child{border-bottom:none}
+.ann-num{font-family:'JetBrains Mono',monospace;font-size:.58rem;background:var(--ts);color:#fff;padding:.1rem .35rem;border-radius:2px;flex-shrink:0;margin-top:2px}
+.ann-text{color:#c0ccd8}
+.ann-text code{font-family:'JetBrains Mono',monospace;font-size:.7em;background:var(--surface);padding:.05rem .3rem;border-radius:2px;color:var(--amber)}
+
+/* CONCEPTS */
+.concept-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+.concept-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.25rem}
+.concept-tag{font-family:'JetBrains Mono',monospace;font-size:.58rem;padding:.15rem .45rem;border-radius:2px;margin-bottom:.75rem;display:inline-block;letter-spacing:.06em}
+.concept-title{font-size:.92rem;font-weight:700;margin-bottom:.5rem}
+.concept-desc{font-size:.76rem;color:var(--muted);line-height:1.65;margin-bottom:.9rem}
+.concept-example{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:.75rem;font-family:'JetBrains Mono',monospace;font-size:.63rem;line-height:1.75;overflow-x:auto;white-space:pre}
+
+/* CHEATSHEET */
+.cheatsheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.cs-item{background:var(--surface);padding:1rem 1.1rem}
+.cs-js{font-family:'JetBrains Mono',monospace;font-size:.63rem;color:var(--js);background:rgba(247,223,30,.06);padding:.5rem .7rem;border-radius:4px;margin-bottom:.4rem;white-space:pre}
+.cs-ts{font-family:'JetBrains Mono',monospace;font-size:.63rem;color:#79b8ff;background:rgba(49,120,198,.06);padding:.5rem .7rem;border-radius:4px;margin-bottom:.6rem;white-space:pre}
+.cs-label{font-size:.7rem;color:var(--muted);line-height:1.5}
+.cs-concept{font-family:'JetBrains Mono',monospace;font-size:.55rem;color:var(--ts);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.35rem}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">🍱 JS → TS GUIDE</div>
+  <div class="tab active" onclick="switchTab('diffs')">📄 Arquivos</div>
+  <div class="tab" onclick="switchTab('concepts')">🧠 Conceitos</div>
+  <div class="tab" onclick="switchTab('cheatsheet')">⚡ Cheatsheet</div>
+</nav>
+
+<div class="hero">
+  <div class="hero-eyebrow">Seu Projeto · Marmita App</div>
+  <h1>De <span class="js">JavaScript</span><br>para <span class="ts">TypeScript</span></h1>
+  <p class="hero-desc">Cada arquivo do projeto lado a lado — JS à esquerda, TS à direita. As diferenças estão destacadas com anotações explicando <em>por que</em> aquele tipo existe e o que ele protege.</p>
+  <div class="chips">
+    <span class="chip" style="color:var(--js);border-color:rgba(247,223,30,.3)">JavaScript atual</span>
+    <span class="chip" style="color:var(--ts);border-color:rgba(49,120,198,.3)">TypeScript meta</span>
+    <span class="chip" style="color:var(--green);border-color:rgba(63,185,80,.3)">linhas adicionadas</span>
+    <span class="chip" style="color:var(--red);border-color:rgba(248,81,73,.3)">linhas removidas</span>
+  </div>
+</div>
+
+<!-- ══ TAB: DIFFS ══ -->
+<div id="tab-diffs" class="tab-content active">
+
+<!-- ─────────────────────────────────────────── -->
+<div class="section">
+<div class="section-label">Domínio — Regras de negócio</div>
+<div class="section-title">src/domain/</div>
+<div class="section-sub">Os arquivos mais importantes: onde vivem Factory, Builder e as classes de produto</div>
+
+<!-- Marmita -->
+<div class="diff-card" id="dc-marmita">
+  <div class="diff-header" onclick="toggleCard('dc-marmita')">
+    <span style="font-size:1.1rem">🥩</span>
+    <span class="diff-filename">src/domain/Marmita.js → Marmita.ts</span>
+    <span class="diff-toggle">▾</span>
+  </div>
+  <div class="diff-body">
+    <div class="diff-col diff-js">
+      <div class="diff-col-header">⬡ JavaScript</div>
+      <pre>export class Marmita {
+  static PRECO_1_CARNE  = 18.0
+  static PRECO_2_CARNES = 20.0
+  static MAX_PROTEINAS  = 2
+
+  constructor(input) {
+    this.input = input
+    this.validar()
+  }
+
+  validar() {
+    if (
+      this.input.qtdProteinas &lt; 1 ||
+      this.input.qtdProteinas > Marmita.MAX_PROTEINAS
+    ) {
+      throw new Error(
+        `Marmita aceita 1 ou 2 carnes.
+         Recebido: ${this.input.qtdProteinas}`
+      )
+    }
+  }
+
+  calcularPreco() {
+    return this.input.qtdProteinas === 1
+      ? Marmita.PRECO_1_CARNE
+      : Marmita.PRECO_2_CARNES
+  }
+
+  get maxProteinas() {
+    return Marmita.MAX_PROTEINAS
+  }
+}</pre>
+    </div>
+    <div class="diff-col diff-ts">
+      <div class="diff-col-header">◆ TypeScript</div>
+      <pre><span class="line-add">// [1] Interface descreve o "formato" do input</span>
+<span class="line-add">export interface MarmitaInput {</span>
+<span class="line-add">  qtdProteinas: number  // só aceita número!</span>
+<span class="line-add">}</span>
+
+export class Marmita {
+  static PRECO_1_CARNE  = 18.0
+  static PRECO_2_CARNES = 20.0
+  static MAX_PROTEINAS  = 2
+
+  <span class="line-add">// [2] Diz ao TS que input é MarmitaInput</span>
+  constructor(<span class="line-add">private readonly input: MarmitaInput</span>) {
+    <span class="line-rem">this.input = input  ← não precisa mais!</span>
+    this.validar()
+  }
+
+  <span class="line-add">// [3] : void = "este método não retorna nada"</span>
+  validar()<span class="line-add">: void</span> {
+    if (
+      this.input.qtdProteinas &lt; 1 ||
+      this.input.qtdProteinas > Marmita.MAX_PROTEINAS
+    ) {
+      throw new Error(
+        `Marmita aceita 1 ou 2 carnes.
+         Recebido: ${this.input.qtdProteinas}`
+      )
+    }
+  }
+
+  <span class="line-add">// [4] : number = "este método retorna um número"</span>
+  calcularPreco()<span class="line-add">: number</span> {
+    return this.input.qtdProteinas === 1
+      ? Marmita.PRECO_1_CARNE
+      : Marmita.PRECO_2_CARNES
+  }
+
+  get maxProteinas()<span class="line-add">: number</span> {
+    return Marmita.MAX_PROTEINAS
+  }
+}</pre>
+    </div>
+  </div>
+  <div class="annotation-list">
+    <div class="annotation"><span class="ann-num">1</span><span class="ann-text"><strong>Interface:</strong> é um "contrato" que descreve o formato de um objeto. Se você passar <code>{ qtdProteinas: "dois" }</code> (string em vez de number), o TS vai gritar antes de rodar. No JS, o erro só aparecia em runtime.</span></div>
+    <div class="annotation"><span class="ann-num">2</span><span class="ann-text"><code>private readonly input: MarmitaInput</code> — três coisas de uma vez: <code>private</code> = só a própria classe acessa; <code>readonly</code> = não pode ser reatribuído; <code>: MarmitaInput</code> = tipo. O TS também cria o <code>this.input</code> automaticamente, por isso a linha de atribuição some.</span></div>
+    <div class="annotation"><span class="ann-num">3</span><span class="ann-text"><code>: void</code> no método diz "garanto que não retorno nada". Se você acidentalmente fizer <code>return 42</code> dentro de <code>validar()</code>, o TS acusa erro imediatamente.</span></div>
+    <div class="annotation"><span class="ann-num">4</span><span class="ann-text"><code>: number</code> no retorno documenta e garante o contrato. Se você mudar a lógica e retornar uma string por engano, o TS detecta. No JS, quem chamava <code>calcularPreco()</code> nunca sabia o que esperar sem ler o código.</span></div>
+  </div>
+</div>
+
+<!-- PedidoFactory -->
+<div class="diff-card" id="dc-factory">
+  <div class="diff-header" onclick="toggleCard('dc-factory')">
+    <span style="font-size:1.1rem">🏭</span>
+    <span class="diff-filename">src/domain/PedidoFactory.js → PedidoFactory.ts</span>
+    <span class="diff-toggle">▾</span>
+  </div>
+  <div class="diff-body">
+    <div class="diff-col diff-js">
+      <div class="diff-col-header">⬡ JavaScript</div>
+      <pre>import { Marmita } from './Marmita.js'
+import { PratoFeito } from './PratoFeito.js'
+
+export class PedidoFactory {
+  static criar(input) {
+    switch (input.tipo) {
+      case 'MARMITA': {
+        const qtd = PedidoFactory
+          .contarProteinas(input.items)
+        const marmita = new Marmita({ qtd })
+        return {
+          tipo:       'MARMITA',
+          totalPrice: marmita.calcularPreco(),
+          items:      input.items,
+        }
+      }
+      case 'PF': {
+        const pf = new PratoFeito({
+          precoFixo:    input.precoFixoPF,
+          carneDobrada: input.carneDobrada,
+        })
+        return {
+          tipo:       'PF',
+          totalPrice: pf.calcularPreco(),
+          items:      input.items,
+        }
+      }
+      default:
+        throw new Error(
+          `tipo desconhecido — ${input.tipo}`
+        )
+    }
+  }
+
+  static contarProteinas(items) {
+    return items.filter(
+      (i) => i.isDoubled !== undefined
+    ).length
+  }
+}</pre>
+    </div>
+    <div class="diff-col diff-ts">
+      <div class="diff-col-header">◆ TypeScript</div>
+      <pre>import { OrderType } from '@prisma/client'
+import { Marmita } from './Marmita'
+import { PratoFeito } from './PratoFeito'
+<span class="line-add">import type { OrderItemInput } from '@/types'</span>
+
+<span class="line-add">// [1] Descreve EXATAMENTE o que criar() aceita</span>
+<span class="line-add">export interface PedidoFactoryInput {</span>
+<span class="line-add">  tipo:          OrderType  // 'MARMITA' | 'PF'</span>
+<span class="line-add">  items:         OrderItemInput[]</span>
+<span class="line-add">  precoFixoPF?:  number     // ? = opcional</span>
+<span class="line-add">  carneDobrada?: boolean</span>
+<span class="line-add">}</span>
+
+<span class="line-add">// [2] Descreve EXATAMENTE o que criar() retorna</span>
+<span class="line-add">export interface PedidoCalculado {</span>
+<span class="line-add">  tipo:       OrderType</span>
+<span class="line-add">  totalPrice: number</span>
+<span class="line-add">  items:      OrderItemInput[]</span>
+<span class="line-add">}</span>
+
+export class PedidoFactory {
+  <span class="line-add">// [3] Input e output tipados — contrato garantido</span>
+  static criar(<span class="line-add">input: PedidoFactoryInput</span>)<span class="line-add">: PedidoCalculado</span> {
+    switch (input.tipo) {
+      case OrderType.MARMITA: {  <span class="line-add">// [4] enum!</span>
+        const qtd = PedidoFactory
+          .contarProteinas(input.items)
+        const marmita = new Marmita({ qtd })
+        return {
+          tipo:       OrderType.MARMITA,
+          totalPrice: marmita.calcularPreco(),
+          items:      input.items,
+        }
+      }
+      case OrderType.PF: {
+        const pf = new PratoFeito({
+          precoFixo:    input.precoFixoPF,
+          carneDobrada: input.carneDobrada,
+        })
+        return {
+          tipo:       OrderType.PF,
+          totalPrice: pf.calcularPreco(),
+          items:      input.items,
+        }
+      }
+      default:
+        throw new Error(
+          `tipo desconhecido — ${input.tipo}`
+        )
+    }
+  }
+
+  <span class="line-add">// [5] items é um array de OrderItemInput</span>
+  private static contarProteinas(
+    <span class="line-add">items: OrderItemInput[]</span>
+  )<span class="line-add">: number</span> {
+    return items.filter(
+      (i) => i.isDoubled !== undefined
+    ).length
+  }
+}</pre>
+    </div>
+  </div>
+  <div class="annotation-list">
+    <div class="annotation"><span class="ann-num">1</span><span class="ann-text"><strong>Interface de input:</strong> agora quem chama <code>PedidoFactory.criar()</code> sabe exatamente o que passar. O editor autocompleta os campos. Se você esquecer <code>tipo</code> ou passar <code>items: "arroz"</code>, o erro aparece antes de rodar.</span></div>
+    <div class="annotation"><span class="ann-num">2</span><span class="ann-text"><strong>Interface de output:</strong> quem recebe o resultado de <code>criar()</code> sabe que tem <code>totalPrice</code> (number) e <code>items</code> (array). No JS, você precisava abrir a função e ler pra saber isso.</span></div>
+    <div class="annotation"><span class="ann-num">3</span><span class="ann-text"><code>criar(input: PedidoFactoryInput): PedidoCalculado</code> — a assinatura do método é a documentação. Nunca fica desatualizada porque se a implementação mudar, o TS força atualizar a assinatura também.</span></div>
+    <div class="annotation"><span class="ann-num">4</span><span class="ann-text"><strong>Enum do Prisma:</strong> em vez de comparar com a string <code>'MARMITA'</code>, usa-se <code>OrderType.MARMITA</code>. Se um dia o nome mudar no banco, o TS aponta todos os lugares que precisam atualizar.</span></div>
+    <div class="annotation"><span class="ann-num">5</span><span class="ann-text"><code>private static</code> — <code>private</code> significa que <code>contarProteinas</code> é um detalhe interno da Factory. Quem usa a Factory de fora não consegue (nem deve) chamar esse método diretamente.</span></div>
+  </div>
+</div>
+
+<!-- PedidoBuilder -->
+<div class="diff-card" id="dc-builder">
+  <div class="diff-header" onclick="toggleCard('dc-builder')">
+    <span style="font-size:1.1rem">🧱</span>
+    <span class="diff-filename">src/domain/PedidoBuilder.js → PedidoBuilder.ts</span>
+    <span class="diff-toggle">▾</span>
+  </div>
+  <div class="diff-body">
+    <div class="diff-col diff-js">
+      <div class="diff-col-header">⬡ JavaScript</div>
+      <pre>export class PedidoBuilder {
+  constructor() {
+    this.itens = []
+  }
+
+  setCompleto(produtosPorNome) {
+    ACOMPANHAMENTOS_PADRAO.forEach(({ nome }) => {
+      const productId = produtosPorNome[nome]
+      if (productId) {
+        this.itens.push({ productId, quantity: 1 })
+      }
+    })
+    return this
+  }
+
+  addProteina(ref) {
+    this.itens.push({
+      productId: ref.productId,
+      quantity:  ref.quantity  ?? 1,
+      isDoubled: ref.isDoubled ?? false,
+      notes:     ref.notes,
+    })
+    return this
+  }
+
+  build() {
+    if (this.itens.length === 0) {
+      throw new Error('nenhum item adicionado')
+    }
+    // ... mescla duplicatas
+    return Array.from(mapa.values())
+  }
+}</pre>
+    </div>
+    <div class="diff-col diff-ts">
+      <div class="diff-col-header">◆ TypeScript</div>
+      <pre>export class PedidoBuilder {
+  <span class="line-add">// [1] Tipo do array declarado na classe</span>
+  <span class="line-add">private itens: OrderItemInput[] = []</span>
+  <span class="line-rem">// constructor com this.itens = [] removido!</span>
+
+  <span class="line-add">// [2] Record&lt;string, string&gt; = objeto onde</span>
+  <span class="line-add">// chave e valor são strings</span>
+  setCompleto(
+    <span class="line-add">produtosPorNome: Record&lt;string, string&gt;</span>
+  )<span class="line-add">: this</span> {  <span class="line-add">// [3] : this = retorna a própria instância</span>
+    ACOMPANHAMENTOS_PADRAO.forEach(({ nome }) => {
+      const productId = produtosPorNome[nome]
+      if (productId) {
+        this.itens.push({ productId, quantity: 1 })
+      }
+    })
+    return this
+  }
+
+  <span class="line-add">// [4] Interface inline para o parâmetro ref</span>
+  addProteina(ref<span class="line-add">: {</span>
+    <span class="line-add">productId: string</span>
+    <span class="line-add">quantity?:  number   // ? = opcional</span>
+    <span class="line-add">isDoubled?: boolean</span>
+    <span class="line-add">notes?:     string</span>
+  <span class="line-add">}</span>)<span class="line-add">: this</span> {
+    this.itens.push({
+      productId: ref.productId,
+      quantity:  ref.quantity  ?? 1,
+      isDoubled: ref.isDoubled ?? false,
+      notes:     ref.notes,
+    })
+    return this
+  }
+
+  <span class="line-add">// [5] Retorno bem definido: array de OrderItemInput</span>
+  build()<span class="line-add">: OrderItemInput[]</span> {
+    if (this.itens.length === 0) {
+      throw new Error('nenhum item adicionado')
+    }
+    // ... mescla duplicatas
+    return Array.from(mapa.values())
+  }
+}</pre>
+    </div>
+  </div>
+  <div class="annotation-list">
+    <div class="annotation"><span class="ann-num">1</span><span class="ann-text"><code>private itens: OrderItemInput[] = []</code> — declara o campo na classe com tipo e valor inicial. Elimina a necessidade do <code>constructor</code> só para inicializar. <code>private</code> impede que código externo faça <code>builder.itens.push(algo_errado)</code>.</span></div>
+    <div class="annotation"><span class="ann-num">2</span><span class="ann-text"><code>Record&lt;string, string&gt;</code> é um tipo genérico do TS que significa "objeto onde todas as chaves são string e todos os valores são string". Equivale a <code>{ [chave: string]: string }</code>. Garante que o mapa nome→id tem o formato certo.</span></div>
+    <div class="annotation"><span class="ann-num">3</span><span class="ann-text"><code>: this</code> como retorno permite o encadeamento (<em>method chaining</em>) com segurança de tipo. O editor sabe que <code>builder.addProteina().setCompleto()</code> é válido e autocompleta os próximos métodos.</span></div>
+    <div class="annotation"><span class="ann-num">4</span><span class="ann-text"><strong>Interface inline:</strong> em vez de criar uma interface separada para um parâmetro simples, o TS permite declarar o tipo diretamente no parâmetro. Conveniente para tipos usados em um único lugar.</span></div>
+    <div class="annotation"><span class="ann-num">5</span><span class="ann-text">Com <code>: OrderItemInput[]</code> no <code>build()</code>, quem chama o builder sabe exatamente o que vai receber — um array de itens com <code>productId</code>, <code>quantity</code>, etc. O editor autocompleta todos os campos do resultado.</span></div>
+  </div>
+</div>
+</div>
+
+<!-- ─── API ROUTES ─── -->
+<div class="section">
+<div class="section-label">Backend — API Routes</div>
+<div class="section-title">src/app/api/</div>
+<div class="section-sub">Onde Zod + TypeScript trabalham juntos para validar dados externos</div>
+
+<div class="diff-card" id="dc-api">
+  <div class="diff-header" onclick="toggleCard('dc-api')">
+    <span style="font-size:1.1rem">🔌</span>
+    <span class="diff-filename">src/app/api/orders/route.js → route.ts</span>
+    <span class="diff-toggle">▾</span>
+  </div>
+  <div class="diff-body">
+    <div class="diff-col diff-js">
+      <div class="diff-col-header">⬡ JavaScript</div>
+      <pre>import { NextResponse } from 'next/server'
+import { z } from 'zod'
+
+// Sem tipos nos parâmetros da função
+export async function POST(request) {
+  try {
+    const body = await request.json()
+    const parsed = createOrderSchema.safeParse(body)
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Dados inválidos' },
+        { status: 400 }
+      )
+    }
+
+    // data pode ser qualquer coisa aqui
+    const data = parsed.data
+    // ...
+  }
+}
+
+export async function GET(request) {
+  // searchParams pode retornar null
+  // mas não há aviso se você esquecer de checar
+  const status = searchParams.get('status')
+  const where = {}
+
+  if (status) {
+    where.status = status // pode ser string inválida
+  }
+  // ...
+}</pre>
+    </div>
+    <div class="diff-col diff-ts">
+      <div class="diff-col-header">◆ TypeScript</div>
+      <pre>import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+
+<span class="line-add">// [1] NextRequest é o tipo do request do Next.js</span>
+export async function POST(<span class="line-add">request: NextRequest</span>) {
+  try {
+    const body = await request.json()
+    const parsed = createOrderSchema.safeParse(body)
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Dados inválidos' },
+        { status: 400 }
+      )
+    }
+
+    <span class="line-add">// [2] parsed.data agora tem tipo inferido do Zod!</span>
+    <span class="line-add">// data.waiterId é garantidamente string uuid</span>
+    <span class="line-add">// data.type é 'MARMITA' | 'PF' — nunca outra coisa</span>
+    const data = parsed.data
+    // ...
+  }
+}
+
+export async function GET(<span class="line-add">request: NextRequest</span>) {
+  const { searchParams } = new URL(request.url)
+
+  <span class="line-add">// [3] 'as OrderStatus | null' = "eu sei que pode</span>
+  <span class="line-add">// ser null ou um dos valores de OrderStatus"</span>
+  const status = searchParams.get('status') <span class="line-add">as OrderStatus | null</span>
+
+  <span class="line-add">// [4] Tipo explícito do filtro do Prisma</span>
+  const where<span class="line-add">: Parameters&lt;typeof prisma.order.findMany&gt;[0]['where']</span> = {}
+
+  if (status) {
+    where.status = status <span class="line-add">// TS garante que é OrderStatus válido</span>
+  }
+  // ...
+}</pre>
+    </div>
+  </div>
+  <div class="annotation-list">
+    <div class="annotation"><span class="ann-num">1</span><span class="ann-text"><code>NextRequest</code> é o tipo que o Next.js exporta para o objeto <code>request</code>. Com ele, o editor sabe que <code>request.json()</code> existe, qual é o retorno, etc. No JS, você descobria esses métodos na documentação ou no erro.</span></div>
+    <div class="annotation"><span class="ann-num">2</span><span class="ann-text"><strong>Inferência do Zod:</strong> quando você usa Zod com TypeScript, o <code>parsed.data</code> é automaticamente tipado pelo schema. Se o schema diz <code>z.enum(['MARMITA','PF'])</code>, o TS sabe que <code>data.type</code> só pode ser um desses dois valores. Mágica!</span></div>
+    <div class="annotation"><span class="ann-num">3</span><span class="ann-text"><code>as OrderStatus | null</code> é um <em>type assertion</em> — você está dizendo ao TS "confie em mim, eu sei que isso é um OrderStatus ou null". Use com parcimônia; prefira validação com Zod quando possível.</span></div>
+    <div class="annotation"><span class="ann-num">4</span><span class="ann-text"><code>Parameters&lt;...&gt;[0]['where']</code> é um tipo avançado que extrai o tipo do argumento <code>where</code> direto da definição do Prisma. Garante que <code>where.status</code> só aceita valores de <code>OrderStatus</code>.</span></div>
+  </div>
+</div>
+
+<div class="diff-card" id="dc-status">
+  <div class="diff-header" onclick="toggleCard('dc-status')">
+    <span style="font-size:1.1rem">🔄</span>
+    <span class="diff-filename">src/app/api/orders/[id]/status/route.js → route.ts</span>
+    <span class="diff-toggle">▾</span>
+  </div>
+  <div class="diff-body">
+    <div class="diff-col diff-js">
+      <div class="diff-col-header">⬡ JavaScript</div>
+      <pre>// Objeto simples — sem garantia de formato
+const TRANSICOES_VALIDAS = {
+  PENDING:   ['PREPARING', 'CANCELLED'],
+  PREPARING: ['READY', 'CANCELLED'],
+  READY:     ['DELIVERED'],
+  DELIVERED: [],
+  CANCELLED: [],
+}
+
+// params pode ter qualquer formato
+export async function PATCH(request, { params }) {
+  const novoStatus = parsed.data.status
+
+  // permitidas pode ser undefined se status for inválido
+  const permitidas = TRANSICOES_VALIDAS[novoStatus]
+  if (!permitidas.includes(novoStatus)) {
+    // ...
+  }
+}</pre>
+    </div>
+    <div class="diff-col diff-ts">
+      <div class="diff-col-header">◆ TypeScript</div>
+      <pre><span class="line-add">// [1] Record&lt;OrderStatus, OrderStatus[]&gt;</span>
+<span class="line-add">// = objeto onde chave é OrderStatus</span>
+<span class="line-add">// e valor é array de OrderStatus</span>
+const TRANSICOES_VALIDAS<span class="line-add">: Record&lt;OrderStatus, OrderStatus[]&gt;</span> = {
+  PENDING:   ['PREPARING', 'CANCELLED'],
+  PREPARING: ['READY', 'CANCELLED'],
+  READY:     ['DELIVERED'],
+  DELIVERED: [],
+  CANCELLED: [],
+}
+<span class="line-note">// Se você esquecer um status, o TS avisa!</span>
+
+<span class="line-add">// [2] Tipo do segundo parâmetro da Route Handler</span>
+export async function PATCH(
+  request<span class="line-add">: NextRequest</span>,
+  { params }<span class="line-add">: { params: { id: string } }</span>
+) {
+  const novoStatus = parsed.data.status
+
+  <span class="line-add">// [3] permitidas é OrderStatus[] — nunca undefined</span>
+  const permitidas = TRANSICOES_VALIDAS[pedidoAtual.status]
+  if (!permitidas.includes(novoStatus)) {
+    // ...
+  }
+}</pre>
+    </div>
+  </div>
+  <div class="annotation-list">
+    <div class="annotation"><span class="ann-num">1</span><span class="ann-text"><code>Record&lt;OrderStatus, OrderStatus[]&gt;</code> garante que o objeto tem uma entrada para <em>cada</em> valor do enum. Se você adicionar um novo status no banco e esquecer de adicionar aqui, o TS aponta erro. No JS, o bug só apareceria em runtime.</span></div>
+    <div class="annotation"><span class="ann-num">2</span><span class="ann-text">Route Handlers no Next.js 14 recebem os parâmetros de rota no segundo argumento. Com <code>{ params: { id: string } }</code>, o TS sabe que <code>params.id</code> existe e é string. Sem isso, tentativas de acessar <code>params.idErrado</code> passariam em silêncio.</span></div>
+    <div class="annotation"><span class="ann-num">3</span><span class="ann-text">Como o objeto é <code>Record&lt;OrderStatus, OrderStatus[]&gt;</code>, o TS garante que <code>TRANSICOES_VALIDAS[qualquerOrderStatus]</code> sempre retorna um array — nunca <code>undefined</code>. Isso elimina uma classe inteira de bugs de "cannot read property 'includes' of undefined".</span></div>
+  </div>
+</div>
+</div>
+
+<!-- ─── LIB ─── -->
+<div class="section">
+<div class="section-label">Biblioteca — Utilitários</div>
+<div class="section-title">src/lib/</div>
+<div class="section-sub">Singletons, clientes externos e funções de formatação</div>
+
+<div class="diff-card" id="dc-lib">
+  <div class="diff-header" onclick="toggleCard('dc-lib')">
+    <span style="font-size:1.1rem">🔧</span>
+    <span class="diff-filename">src/lib/pusher.js → pusher.ts &nbsp;|&nbsp; formatters.js → formatters.ts</span>
+    <span class="diff-toggle">▾</span>
+  </div>
+  <div class="diff-body">
+    <div class="diff-col diff-js">
+      <div class="diff-col-header">⬡ JavaScript</div>
+      <pre>// pusher.js
+export const PUSHER_CHANNELS = {
+  KITCHEN: 'kitchen-channel',
+  order: (orderId) => `order-${orderId}`,
+}
+
+// formatters.js
+export function formatCurrency(value) {
+  const num = typeof value === 'string'
+    ? parseFloat(value)
+    : value
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(num)
+}
+
+export function statusLabel(status) {
+  const labels = {
+    PENDING:   '⏳ Aguardando',
+    PREPARING: '🔥 Preparando',
+    READY:     '✅ Pronto!',
+    // ...
+  }
+  return labels[status] ?? status
+}</pre>
+    </div>
+    <div class="diff-col diff-ts">
+      <div class="diff-col-header">◆ TypeScript</div>
+      <pre>// pusher.ts
+<span class="line-add">// [1] as const = "os valores são literais, não strings genéricas"</span>
+export const PUSHER_CHANNELS = {
+  KITCHEN: 'kitchen-channel',
+  order: (orderId<span class="line-add">: string</span>) => `order-${orderId}`,
+} <span class="line-add">as const</span>
+
+export const PUSHER_EVENTS = {
+  NEW_ORDER:            'new-order',
+  ORDER_STATUS_UPDATED: 'order-status-updated',
+} <span class="line-add">as const</span>
+
+// formatters.ts
+<span class="line-add">// [2] Aceita number OU string — union type</span>
+export function formatCurrency(<span class="line-add">value: number | string</span>)<span class="line-add">: string</span> {
+  const num = typeof value === 'string'
+    ? parseFloat(value)
+    : value
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(num)
+}
+
+<span class="line-add">// [3] Parâmetro é string — retorno também é string</span>
+export function statusLabel(<span class="line-add">status: string</span>)<span class="line-add">: string</span> {
+  const labels<span class="line-add">: Record&lt;string, string&gt;</span> = {
+    PENDING:   '⏳ Aguardando',
+    PREPARING: '🔥 Preparando',
+    READY:     '✅ Pronto!',
+    // ...
+  }
+  return labels[status] ?? status
+}</pre>
+    </div>
+  </div>
+  <div class="annotation-list">
+    <div class="annotation"><span class="ann-num">1</span><span class="ann-text"><code>as const</code> diz ao TS: "não trate esses valores como strings genéricas — trate como literais exatos". Sem isso, o tipo de <code>PUSHER_EVENTS.NEW_ORDER</code> seria <code>string</code>. Com <code>as const</code>, é <code>'new-order'</code>. Isso permite checar se você passou o evento certo.</span></div>
+    <div class="annotation"><span class="ann-num">2</span><span class="ann-text"><code>number | string</code> é um <em>union type</em> — significa "aceita number OU string". O TS garante que você só pode passar esses dois tipos. Se você chamar <code>formatCurrency(true)</code>, erro na hora de compilar.</span></div>
+    <div class="annotation"><span class="ann-num">3</span><span class="ann-text">Tipando o retorno como <code>string</code>, o TS garante que a função sempre retorna uma string. Se você acidentalmente retornasse <code>undefined</code> em algum caminho, o TS avisaria imediatamente.</span></div>
+  </div>
+</div>
+
+</div><!-- /section -->
+</div><!-- /tab diffs -->
+
+<!-- ══ TAB: CONCEPTS ══ -->
+<div id="tab-concepts" class="tab-content">
+<div class="section">
+<div class="section-label">Fundamentos</div>
+<div class="section-title">Os 8 conceitos que aparecem neste projeto</div>
+<div class="section-sub">Aprenda cada um no contexto do seu próprio código</div>
+
+<div class="concept-grid">
+
+  <div class="concept-card">
+    <span class="concept-tag" style="background:rgba(49,120,198,.15);color:#79b8ff">TIPO BÁSICO</span>
+    <div class="concept-title">Tipos primitivos</div>
+    <div class="concept-desc">Os blocos básicos. <code>string</code>, <code>number</code>, <code>boolean</code>. São os tipos que você já conhece do JS, agora declarados explicitamente.</div>
+    <div class="concept-example"><span style="color:var(--muted)">// JavaScript</span>
+function formatCurrency(value) { ... }
+
+<span style="color:var(--muted)">// TypeScript</span>
+function formatCurrency(value: number): string { ... }
+<span style="color:var(--muted)">// ↑ aceita        ↑ retorna</span></div>
+  </div>
+
+  <div class="concept-card">
+    <span class="concept-tag" style="background:rgba(188,140,255,.15);color:#bc8cff">INTERFACE</span>
+    <div class="concept-title">Interface</div>
+    <div class="concept-desc">Descreve o "formato" de um objeto. É o tipo mais comum do TS no dia a dia. Pense como um contrato: "quem me passar um objeto, deve ter estes campos".</div>
+    <div class="concept-example"><span style="color:var(--muted)">// Aparece em: Marmita.ts, PedidoFactory.ts</span>
+interface MarmitaInput {
+  qtdProteinas: number  <span style="color:var(--muted)">// obrigatório</span>
+}
+
+interface PedidoFactoryInput {
+  tipo:         string
+  items:        OrderItemInput[]
+  precoFixoPF?: number  <span style="color:var(--muted)">// ? = opcional</span>
+}</div>
+  </div>
+
+  <div class="concept-card">
+    <span class="concept-tag" style="background:rgba(63,185,80,.15);color:#3fb950">UNION TYPE</span>
+    <div class="concept-title">União de tipos (|)</div>
+    <div class="concept-desc">Quando uma variável pode ter mais de um tipo. O pipe <code>|</code> significa "ou". Aparece no <code>formatCurrency</code> que aceita <code>number</code> ou <code>string</code>.</div>
+    <div class="concept-example"><span style="color:var(--muted)">// Aparece em: formatters.ts, API routes</span>
+<span style="color:var(--muted)">// "aceita number OU string"</span>
+function formatCurrency(v: number | string) {}
+
+<span style="color:var(--muted)">// "pode ser null OU OrderStatus"</span>
+const status: OrderStatus | null = null</div>
+  </div>
+
+  <div class="concept-card">
+    <span class="concept-tag" style="background:rgba(245,166,35,.15);color:var(--amber)">ENUM</span>
+    <div class="concept-title">Enum</div>
+    <div class="concept-desc">Um conjunto de valores nomeados. O Prisma gera enums para <code>OrderStatus</code>, <code>OrderType</code>, etc. Evita comparar strings soltas como <code>'MARMITA'</code>.</div>
+    <div class="concept-example"><span style="color:var(--muted)">// Gerado pelo Prisma, usado em PedidoFactory.ts</span>
+enum OrderType {
+  MARMITA = 'MARMITA',
+  PF      = 'PF',
+}
+
+<span style="color:var(--muted)">// Com enum — seguro:</span>
+if (tipo === OrderType.MARMITA) { ... }
+
+<span style="color:var(--muted)">// Sem enum — frágil:</span>
+if (tipo === 'marmita') { ... }  <span style="color:var(--red)">// typo!</span></div>
+  </div>
+
+  <div class="concept-card">
+    <span class="concept-tag" style="background:rgba(248,81,73,.15);color:#f85149">GENERICS</span>
+    <div class="concept-title">Genéricos (&lt;T&gt;)</div>
+    <div class="concept-desc">Tipos que são "parametrizados". <code>Array&lt;string&gt;</code> é um array de strings. <code>Record&lt;string, string&gt;</code> é um objeto com chave e valor do tipo string.</div>
+    <div class="concept-example"><span style="color:var(--muted)">// Aparece em: PedidoBuilder.ts, route.ts</span>
+
+<span style="color:var(--muted)">// Record&lt;ChaveType, ValorType&gt;</span>
+const labels: Record&lt;string, string&gt; = {
+  PENDING: '⏳ Aguardando',
+}
+
+<span style="color:var(--muted)">// Record&lt;OrderStatus, OrderStatus[]&gt;</span>
+const transicoes: Record&lt;OrderStatus, OrderStatus[]&gt; = {
+  PENDING: ['PREPARING', 'CANCELLED'],
+}</div>
+  </div>
+
+  <div class="concept-card">
+    <span class="concept-tag" style="background:rgba(49,120,198,.15);color:#79b8ff">INFERÊNCIA</span>
+    <div class="concept-title">Inferência de tipos</div>
+    <div class="concept-desc">O TS adivinha o tipo automaticamente. Você não precisa tipar tudo — o TS infere pelo contexto. O Zod faz isso para os dados validados.</div>
+    <div class="concept-example"><span style="color:var(--muted)">// Aparece em: API routes com Zod</span>
+
+const schema = z.object({
+  tipo: z.enum(['MARMITA', 'PF']),
+  mesa: z.number(),
+})
+
+<span style="color:var(--muted)">// parsed.data é automaticamente tipado!</span>
+<span style="color:var(--muted)">// TS "sabe" que data.tipo é 'MARMITA' | 'PF'</span>
+<span style="color:var(--muted)">// TS "sabe" que data.mesa é number</span>
+const data = parsed.data  <span style="color:var(--muted)">// sem anotação!</span></div>
+  </div>
+
+  <div class="concept-card">
+    <span class="concept-tag" style="background:rgba(210,153,34,.15);color:var(--amber)">MODIFICADORES</span>
+    <div class="concept-title">private, readonly, optional</div>
+    <div class="concept-desc">Controlam o acesso e mutabilidade de propriedades. <code>private</code> = só a classe acessa. <code>readonly</code> = não pode reatribuir. <code>?</code> = opcional.</div>
+    <div class="concept-example"><span style="color:var(--muted)">// Aparece em: Marmita.ts, PedidoBuilder.ts</span>
+
+class Marmita {
+  <span style="color:var(--amber)">private readonly</span> input: MarmitaInput
+  <span style="color:var(--muted)">// private = só Marmita acessa</span>
+  <span style="color:var(--muted)">// readonly = não pode fazer this.input = outra coisa</span>
+}
+
+interface PedidoFactoryInput {
+  precoFixoPF<span style="color:var(--amber)">?</span>: number  <span style="color:var(--muted)">// ? = campo opcional</span>
+}</div>
+  </div>
+
+  <div class="concept-card">
+    <span class="concept-tag" style="background:rgba(63,185,80,.15);color:#3fb950">AS CONST</span>
+    <div class="concept-title">as const</div>
+    <div class="concept-desc">Transforma strings genéricas em literais exatos. Essencial para objetos de configuração como os canais e eventos do Pusher.</div>
+    <div class="concept-example"><span style="color:var(--muted)">// Aparece em: pusher.ts</span>
+
+<span style="color:var(--muted)">// Sem as const:</span>
+<span style="color:var(--muted)">// EVENTS.NEW_ORDER tem tipo: string</span>
+const EVENTS = { NEW_ORDER: 'new-order' }
+
+<span style="color:var(--amber)">// Com as const:</span>
+<span style="color:var(--amber)">// EVENTS.NEW_ORDER tem tipo: 'new-order'</span>
+const EVENTS = {
+  NEW_ORDER: 'new-order'
+} as const
+
+<span style="color:var(--muted)">// Agora o TS verifica se o evento existe!</span></div>
+  </div>
+
+</div>
+</div>
+</div>
+
+<!-- ══ TAB: CHEATSHEET ══ -->
+<div id="tab-cheatsheet" class="tab-content">
+<div class="section">
+<div class="section-label">Referência rápida</div>
+<div class="section-title">JS → TS: o que muda em cada situação</div>
+<div class="section-sub">Guarde esta página — quando for migrar um arquivo, consulte aqui o padrão certo</div>
+
+<div class="cheatsheet">
+
+  <div class="cs-item">
+    <div class="cs-concept">Variável simples</div>
+    <div class="cs-js">let nome = 'João'</div>
+    <div class="cs-ts">let nome: string = 'João'
+// ou apenas:
+let nome = 'João'  // TS infere!</div>
+    <div class="cs-label">TS infere o tipo de variáveis simples. Só precisa anotar quando o tipo não é óbvio.</div>
+  </div>
+
+  <div class="cs-item">
+    <div class="cs-concept">Parâmetro de função</div>
+    <div class="cs-js">function criar(input) { ... }</div>
+    <div class="cs-ts">function criar(input: MarmitaInput) { ... }</div>
+    <div class="cs-label">Parâmetros de função são a anotação mais importante. Sem ela, o TS não consegue verificar quem chama a função.</div>
+  </div>
+
+  <div class="cs-item">
+    <div class="cs-concept">Retorno de função</div>
+    <div class="cs-js">function calcularPreco() {
+  return 18.0
+}</div>
+    <div class="cs-ts">function calcularPreco(): number {
+  return 18.0
+}</div>
+    <div class="cs-label">Anotar o retorno é opcional (TS infere), mas recomendado para funções públicas — serve como documentação.</div>
+  </div>
+
+  <div class="cs-item">
+    <div class="cs-concept">Array</div>
+    <div class="cs-js">const itens = []
+itens.push({ productId: 'abc' })</div>
+    <div class="cs-ts">const itens: OrderItemInput[] = []
+itens.push({ productId: 'abc' })</div>
+    <div class="cs-label"><code>Tipo[]</code> ou <code>Array&lt;Tipo&gt;</code>. Para arrays vazios, sempre anote — o TS não consegue inferir o tipo de um array vazio.</div>
+  </div>
+
+  <div class="cs-item">
+    <div class="cs-concept">Objeto com formato fixo</div>
+    <div class="cs-js">const labels = {
+  PENDING: '⏳',
+  READY: '✅',
+}</div>
+    <div class="cs-ts">const labels: Record&lt;string, string&gt; = {
+  PENDING: '⏳',
+  READY: '✅',
+}</div>
+    <div class="cs-label"><code>Record&lt;K, V&gt;</code> para objetos que funcionam como dicionários. <code>K</code> = tipo da chave, <code>V</code> = tipo do valor.</div>
+  </div>
+
+  <div class="cs-item">
+    <div class="cs-concept">Campo opcional</div>
+    <div class="cs-js">// Sem como expressar — tudo é opcional no JS</div>
+    <div class="cs-ts">interface Input {
+  obrigatorio: string
+  opcional?:   number  // ? = pode não existir
+}</div>
+    <div class="cs-label">O <code>?</code> depois do nome do campo significa que o campo pode ser <code>undefined</code>. O TS força você a checar antes de usar.</div>
+  </div>
+
+  <div class="cs-item">
+    <div class="cs-concept">Ou null</div>
+    <div class="cs-js">// valor pode ser null ou string
+// mas não há como saber sem ler o código</div>
+    <div class="cs-ts">let status: string | null = null</div>
+    <div class="cs-label">Use <code>| null</code> para valores que podem ser nulos. O TS então exige que você verifique antes de usar: <code>if (status) { ... }</code>.</div>
+  </div>
+
+  <div class="cs-item">
+    <div class="cs-concept">Construtor de classe</div>
+    <div class="cs-js">constructor(input) {
+  this.input = input  // precisa atribuir
+}</div>
+    <div class="cs-ts">constructor(private input: MarmitaInput) {
+  // this.input criado automaticamente!
+}</div>
+    <div class="cs-label"><code>private</code>/<code>public</code>/<code>readonly</code> no construtor criam e atribuem o campo automaticamente. Elimina código repetitivo.</div>
+  </div>
+
+  <div class="cs-item">
+    <div class="cs-concept">Importar só o tipo</div>
+    <div class="cs-js">import { OrderItemInput } from './types'</div>
+    <div class="cs-ts">import type { OrderItemInput } from './types'</div>
+    <div class="cs-label"><code>import type</code> importa apenas a definição de tipo — não gera código no bundle final. Use quando só precisa do tipo, não do valor.</div>
+  </div>
+
+  <div class="cs-item">
+    <div class="cs-concept">Asserção de tipo</div>
+    <div class="cs-js">// Sem equivalente — você só reza</div>
+    <div class="cs-ts">const id = params.id as string
+// "confie em mim, eu sei que é string"</div>
+    <div class="cs-label">Use <code>as Tipo</code> quando você sabe mais que o TS. Use com moderação — é uma forma de "enganar" o verificador de tipos.</div>
+  </div>
+
+  <div class="cs-item">
+    <div class="cs-concept">Extensão de interface</div>
+    <div class="cs-js">// Sem equivalente direto</div>
+    <div class="cs-ts">interface Base {
+  id: string
+}
+interface Completo extends Base {
+  nome: string  // herda id + adiciona nome
+}</div>
+    <div class="cs-label">Interfaces podem "herdar" de outras com <code>extends</code>. Útil para criar variações de um tipo sem repetir campos.</div>
+  </div>
+
+  <div class="cs-item">
+    <div class="cs-concept">Void</div>
+    <div class="cs-js">function validar() {
+  if (...) throw new Error(...)
+  // retorna undefined implicitamente
+}</div>
+    <div class="cs-ts">function validar(): void {
+  if (...) throw new Error(...)
+}</div>
+    <div class="cs-label"><code>: void</code> significa "este método não retorna nada útil". Se você acidentalmente adicionar um <code>return valor</code>, o TS avisa.</div>
+  </div>
+
+</div>
+</div>
+</div>
+
+<script>
+function switchTab(id) {
+  const ids = ['diffs','concepts','cheatsheet']
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ids[i]===id))
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id==='tab-'+id))
+}
+function toggleCard(id) {
+  document.getElementById(id).classList.toggle('collapsed')
+}
+</script>
+</body>
+</html>
